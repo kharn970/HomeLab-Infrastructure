@@ -9,7 +9,7 @@ Notable infrastructure changes to the lab, newest first.
 - Automation service hardened: it now restarts automatically on failure, its data directory is pinned so maintenance commands and the service always use the same database, and outbound usage telemetry is off.
 - n8n 3.0 supports only Docker-based installs, so moving the automation server to the official container image is planned before upgrading to 3.x.
 
-- ## 2026-11-29
+ ## 2026-11-29
 
 - Honeypot sensor: NVMe power saving (APST and PCIe ASPM) disabled after the SSD dropped off the PCIe bus and left the sensor unresponsive for about 45 hours. Drive health checked (no media errors); the outage window is excluded from the 30-day statistics.
 - Honeypot firewall: blocked one hosting network's address range at the WAN after it generated about 90% of all events (RDP brute force rotating across ten addresses, plus SYN flooding). The rule covers TCP and UDP and sits above the honeypot's port forwards.
