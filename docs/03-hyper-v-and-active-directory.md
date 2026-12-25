@@ -2,11 +2,13 @@
 
 [← Back to overview](../README.md)
 
+I use this environment to test client work before it goes live: batch scripts, Intune deployments, tenant changes and larger overhauls. It's also where I try out new automation ideas.
+
 ## Hyper-V host
 
 | Item | Value |
 |---|---|
-| Hardware | Core i7-10700K (8C/16T), 48 GB RAM, 1 TB SATA SSD, 2.5 GbE |
+| Hardware | Core i7-10700K (8C/16T), 64 GB RAM, 1 TB SATA SSD, 2.5 GbE |
 | OS | Windows 10 Pro 22H2 with the Hyper-V role (past end of support; see the [roadmap](05-security-and-operations.md#audit-and-remediation-roadmap)) |
 | Network | External virtual switch bound to the 2.5 GbE NIC, shared with the host |
 | Placement | VLAN 2 (Windows Server), static address |

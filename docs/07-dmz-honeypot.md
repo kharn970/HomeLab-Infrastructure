@@ -4,7 +4,7 @@
 
 An internet-facing honeypot that collects real attacker activity without giving that traffic any path into the rest of the lab. It runs **T-Pot** (about 20 honeypots, Suricata, and the Elastic Stack with Kibana dashboards) on a **dedicated laptop**, behind a **pfSense firewall VM** that sits in its own **DMZ zone** on the UniFi gateway.
 
-**Status:** live since 2026-11-22, collecting for 30 days; findings will be published at the end.
+**Status:** the 30-day collection ran from 2026-11-22 to 2026-12-22 and recorded 5.66 million interactions from 39,764 unique IP addresses. The sensor was collecting for 86.8% of that time. The port forwards are now paused while I write up the findings.
 
 ## Design goals
 
@@ -89,7 +89,7 @@ Rules are evaluated top to bottom on the interface where traffic enters; the fir
 
 **WAN interface:** NAT forwards for the honeypot ports to the sensor, and source-restricted forwards from the admin workstation to T-Pot's SSH and web UI. The pfSense GUI listens on a high port outside the forwarded range, reachable from the admin workstation only. The default anti-lockout rule is disabled because it would have allowed the DMZ to reach the GUI.
 
-**Exposed honeypot ports (phase A):** 21-23, 80, 443, 445, 1433, 3306, 3389, 5060, 5900, 6379, 8080, 9200 (TCP/UDP). Phase B widens this to the full range below T-Pot's management ports once the first phase has run cleanly.
+**Exposed honeypot ports:** 21-23, 80, 443, 445, 1433, 3306, 3389, 5060, 5900, 6379, 8080, 9200 (TCP/UDP). Ports 5900 and 6379 only received traffic from 2026-12-13, because of a typo in their port forwards. I planned a wider second phase but skipped it, so all 30 days would be comparable.
 
 ### Intrusion detection
 
@@ -128,7 +128,7 @@ Every control was tested before the honeypot was exposed.
 
 ## Problems found and fixed
 
-Troubleshooting notes from the build, kept because they apply well beyond this project.
+Problems I hit during the build, what caused them and what fixed them.
 
 | Symptom | Root cause | Fix |
 |---|---|---|
@@ -166,11 +166,10 @@ Two scripts on the sensor post to a dedicated Discord channel ([source and insta
 
 **Kill switch** (fastest first): disable the pfSense DMZ interface, pause the UniFi port forward, or unplug the DMZ cable. The sensor stays powered so its memory can be examined; after any sign of a real compromise it is wiped and rebuilt from this page.
 
-**Data handling:** collected data is pulled to the admin workstation, never pushed from the sensor. Test traffic from internal addresses is excluded from all statistics. Published screenshots are cropped to remove the public IP and the map location of the sensor.
+**Data handling:** collected data is pulled to the admin workstation, never pushed from the sensor. Test traffic from internal addresses is excluded from all statistics.
 
 ## Next steps
 
-- 30-day findings: sessions and unique sources, top credentials, commands, malware hashes, top Suricata signatures, all mapped to MITRE ATT&CK (for example T1110.001 Password Guessing, T1059.004 Unix Shell, T1105 Ingress Tool Transfer, T1496 Resource Hijacking).
-- Phase B port range once phase A has run cleanly.
-- Automated containment: n8n polls the sensor's health and, on a high-confidence compromise signal, pauses the pfSense VM through a Proxmox API token limited to that VM's power controls. Medium-confidence alerts wait for manual approval.
-- Forward pfSense firewall and Suricata logs to a log host on the internal network through a single one-way pinhole.
+- Publish the 30-day findings: sessions and sources, top credentials, commands, malware hashes and Suricata signatures, mapped to MITRE ATT&CK (for example T1110.001 Password Guessing, T1059.004 Unix Shell, T1105 Ingress Tool Transfer).
+- Automated containment: an n8n workflow that checks the sensor and, on a strong sign of compromise, pauses the pfSense VM through a Proxmox API token limited to that VM. Weaker signs wait for my approval. It's built and still has to pass a test against a spare VM.
+- Forward pfSense firewall and Suricata logs to a log host on the internal network through a single one-way rule.

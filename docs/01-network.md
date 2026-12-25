@@ -35,7 +35,7 @@ WAN is a single fiber circuit with a second WAN port reserved for failover. UPnP
 | 3 | Wi-Fi | 192.168.3.0/24 | .1 | .6 to .254 | Internal | Wireless clients |
 | 99 | DMZ | 192.168.99.0/28 | .1 | .6 to .14 | **DMZ** | WAN side of the pfSense honeypot firewall ([section 7](07-dmz-honeypot.md)) |
 
-Zones come from UniFi's zone-based firewall. Internal VLANs can reach each other; VLAN 99 is in the **DMZ zone**, where explicit policies let the DMZ only reply to internal hosts and let only the admin workstation reach it. DHCP guarding is enabled on the DMZ VLAN. A former isolated VLAN reserved for an earlier honeypot design was retired once the DMZ went live.
+Zones come from UniFi's zone-based firewall. VLANs 1 and 2 can reach each other. Wi-Fi is blocked from both, except for my personal laptop. That lets me manage the lab over Wi-Fi without exposing it to phones, IoT devices and everything else on the wireless network. VLAN 99 is in the **DMZ zone**, where explicit policies let the DMZ only reply to internal hosts and let only the admin workstation reach it. DHCP guarding is enabled on the DMZ VLAN. A former isolated VLAN reserved for an earlier honeypot design was retired once the DMZ went live.
 
 VLAN tags reach VMs through a VLAN-aware Linux bridge on Proxmox (`vmbr0` on pve4, guest NICs tagged 2, 3 or 99) and through access-mode VLAN assignment on Hyper-V virtual NICs.
 
