@@ -9,13 +9,13 @@ flowchart LR
   ISP["Fiber ISP<br/>2.5 GbE WAN"] -->|"honeypot ports forwarded"| GW["UniFi Cloud Gateway Ultra<br/>routing · zone firewall · DHCP"]
   GW -->|port 3| PC["Admin workstation"]
   GW -->|port 2| MESH["Wi-Fi mesh (VLAN 3)"]
-  GW --> SW["UniFi Switch Lite 8 PoE"]
-  SW -->|port 2| N1["Proxmox node pve"]
-  SW -->|port 3| N3["Proxmox node pve3"]
-  SW -->|"port 5 · trunk incl. VLAN 99"| N4["Proxmox node pve4<br/>VLAN-aware bridge"]
+  GW -->|"port 4 → switch port 1 (uplink)"| SW["UniFi Switch Lite 8 PoE"]
+  SW -->|"port 2 · untagged only"| N1["Proxmox node pve"]
+  SW -->|"port 3 · + VLAN 3 tagged"| N3["Proxmox node pve3"]
+  SW -->|"port 5 · + VLANs 2 and 99 tagged"| N4["Proxmox node pve4<br/>VLAN-aware bridge"]
   N4 -->|"VLAN 99 tag to VM only"| PF["VM 210 · pfSense<br/>DMZ firewall"]
   PF ===|"passthrough NIC · direct cable"| HP["Honeypot sensor laptop<br/>DMZ 10.99.10.0/24"]
-  GW -.-> HV["Hyper-V host (VLAN 2)"]
+  SW -->|port 4| HV["Hyper-V host (VLAN 2)"]
 ```
 
 | Device | Role |
@@ -30,14 +30,17 @@ WAN is a single fiber circuit with a second WAN port reserved for failover. UPnP
 
 | VLAN | Name | Subnet | Gateway | DHCP pool | Zone | Purpose |
 |---|---|---|---|---|---|---|
-| 1 | Default | 192.168.1.0/24 | .1 | .6 to .254 | Internal | Proxmox nodes, Linux services, wired PCs, security tooling VM |
+| 1 | Default | 192.168.1.0/24 | .1 | .6 to .254 | Internal | Proxmox nodes, Linux services, wired PCs |
 | 2 | Windows Server | 192.168.2.0/24 | .1 | .6 to .254 | Internal | Hyper-V host, Active Directory, Windows clients |
-| 3 | Wi-Fi | 192.168.3.0/24 | .1 | .6 to .254 | Internal | Wireless clients |
+| 3 | Wi-Fi | 192.168.3.0/24 | .1 | .6 to .254 | Internal | Wireless clients; security tooling VM (tests my own IoT devices) |
+| 4 | Isolated | 192.168.4.0/24 | .1 | .6 to .254 | *Isolate Network* on | Reserved for future lab work; nothing on it yet |
 | 99 | DMZ | 192.168.99.0/28 | .1 | .6 to .14 | **DMZ** | WAN side of the pfSense honeypot firewall ([section 7](07-dmz-honeypot.md)) |
 
-Zones come from UniFi's zone-based firewall. VLANs 1 and 2 can reach each other. Wi-Fi is blocked from both, except for my personal laptop. That lets me manage the lab over Wi-Fi without exposing it to phones, IoT devices and everything else on the wireless network. VLAN 99 is in the **DMZ zone**, where explicit policies let the DMZ only reply to internal hosts and let only the admin workstation reach it. DHCP guarding is enabled on the DMZ VLAN. A former isolated VLAN reserved for an earlier honeypot design was retired once the DMZ went live.
+Zones come from UniFi's zone-based firewall. VLANs 1 and 2 can reach each other. Wi-Fi is blocked from both, except for my personal laptop. That lets me manage the lab over Wi-Fi without exposing it to phones, IoT devices and everything else on the wireless network. VLAN 99 is in the **DMZ zone**, where explicit policies let the DMZ only reply to internal hosts and let only the admin workstation reach it. DHCP guarding is enabled on the DMZ VLAN. VLAN 4 has UniFi's *Isolate Network* option on, so it cannot reach the other internal networks; it is unused for now.
 
-VLAN tags reach VMs through a VLAN-aware Linux bridge on Proxmox (`vmbr0` on pve4, guest NICs tagged 2, 3 or 99) and through access-mode VLAN assignment on Hyper-V virtual NICs.
+Each switch port to a Proxmox node carries the untagged Default network plus only the tagged VLANs that node's guests use: none for pve, VLAN 3 for pve3, VLANs 2 and 99 for pve4. On pve4 a VLAN-aware bridge (`vmbr0`) hands each tag only to the guest NIC assigned to it. pve3's bridge is not VLAN-aware, so for its one tagged guest Proxmox creates a VLAN sub-interface and a separate per-VLAN bridge, which keeps that traffic off the bridge the other guests share. Hyper-V uses access-mode VLAN assignment on virtual NICs.
+
+Until 2026-12-26 the node ports carried every VLAN, and a non-VLAN-aware bridge passed tagged frames from VLANs it didn't use, VLAN 99 included, to every guest on it. A compromised guest could have joined those VLANs directly and bypassed the gateway's zone firewall. A `tcpdump` on each node's NIC confirmed it, before and after the switch ports were limited: afterwards only the expected tags arrive.
 
 ## DMZ traffic path
 
@@ -46,7 +49,7 @@ Honeypot traffic follows a fixed physical path. The sensor is never attached to 
 | Hop | Device | What happens |
 |---|---|---|
 | 1 | UniFi gateway | Forwards only the honeypot ports to the pfSense WAN on VLAN 99; DMZ zone policies allow the DMZ to reply to internal hosts but never start a connection inward |
-| 2 | Switch, pve4 port | Carries VLAN 99 tagged on the trunk to pve4 |
+| 2 | Switch, pve4 port | Carries VLAN 99 tagged to pve4; no other switch port carries it |
 | 3 | pve4 `vmbr0` | Delivers the VLAN 99 tag to VM 210's WAN NIC only; the host itself has no VLAN 99 interface |
 | 4 | VM 210 (pfSense) | NAT to the sensor, Suricata inspection, default-deny and rate-limited egress |
 | 5 | Passthrough NIC and direct cable | A dedicated PCIe NIC owned by the VM through VFIO, cabled straight to the sensor; the host kernel never handles DMZ traffic |

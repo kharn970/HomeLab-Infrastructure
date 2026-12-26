@@ -40,7 +40,7 @@ The documentation covers the design and the reasons behind it, the access model,
 | **Compute** | 4 physical hosts (3 Proxmox nodes + 1 Hyper-V host) plus a dedicated honeypot sensor: 40 CPU threads, 128 GB RAM, about 3.3 TB of storage |
 | **Workloads** | 8 LXC containers and 7 KVM VMs on Proxmox; 5 Hyper-V VMs |
 | **Identity** | `corp.example.com` AD domain: 2 Windows Server 2025 DCs, department OUs, AGDLP, GPO, Entra Connect, Intune |
-| **Network** | UniFi gateway and switch, 4 VLANs including a DMZ zone, DHCP reservations, AdGuard DNS filtering |
+| **Network** | UniFi gateway and switch, 5 VLANs including a DMZ zone, DHCP reservations, AdGuard DNS filtering |
 | **Remote access** | Tailscale mesh VPN with a subnet router; no inbound ports to any internal network |
 | **Threat research** | T-Pot honeypot on dedicated hardware behind a pfSense DMZ firewall (PCIe NIC passthrough), Suricata IDS, default-deny rate-limited egress |
 | **Backup** | Proxmox Backup Server with nightly deduplicated jobs and server-side pruning |

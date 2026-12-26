@@ -137,7 +137,7 @@ Problems I hit during the build, what caused them and what fixed them.
 | An internal test host's connections to the honeypot hung in `SYN_SENT` | `tcpdump` on both ends plus pfSense's state table showed the sensor answering and pfSense forwarding; the UniFi isolation flag's built-in block dropped the replies on the way back | Turned off per-network isolation for VLAN 99 and relied on explicit zone policies |
 | A pfSense rule reorder appeared to do nothing | Dragging rules only takes effect after **Save** under the rule table, then Apply | Saved, applied, and confirmed with each rule's state counters |
 | The classic Suricata test URL returned nothing | testmynids.org has expired (parked domain) | Generated the same `uid=0(root)` response through an HTTP echo service instead |
-| VLAN 99 broadcasts visible inside a VM on another node | That node's non-VLAN-aware bridge floods all tagged traffic from the trunk to every guest | Logged on the [remediation roadmap](05-security-and-operations.md#audit-and-remediation-roadmap) |
+| VLAN 99 broadcasts visible inside a VM on another node | That node's non-VLAN-aware bridge floods all tagged traffic from the trunk to every guest | Limited each switch port to the VLANs its node's guests use (2026-12-26). `tcpdump` on each node's NIC confirmed VLAN 99 now reaches only pve4. See [Network](01-network.md#vlans) |
 
 ## Operations
 

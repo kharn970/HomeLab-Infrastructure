@@ -7,7 +7,7 @@
 | Area | Control |
 |---|---|
 | Perimeter | No inbound port forwards to internal networks; remote access only through Tailscale. Honeypot ports forward only to the DMZ firewall |
-| Segmentation | 4 VLANs; honeypot DMZ behind two independent firewall layers (UniFi zone policies and pfSense), with the sensor on separate hardware |
+| Segmentation | 5 VLANs (one an isolated, unused VLAN); honeypot DMZ behind two independent firewall layers (UniFi zone policies and pfSense), with the sensor on separate hardware |
 | Detection | Suricata IDS (ET Open) on the DMZ firewall and on the honeypot sensor; firewall tripwire rules log any DMZ attempt to reach a private address |
 | Egress | DMZ limited to HTTP/HTTPS outbound, rate-limited to 10 Mbit/s, logged default deny |
 | DNS | Network-wide filtering through AdGuard Home |
@@ -16,7 +16,7 @@
 | Endpoints | Windows 11 VMs on UEFI with Secure Boot and vTPM 2.0 |
 | Containers | All LXC containers unprivileged |
 | Data | End-to-end encrypted note sync |
-| Switching | RSTP, rogue DHCP server detection, DHCP guarding on the DMZ VLAN |
+| Switching | RSTP, rogue DHCP server detection, DHCP guarding on the DMZ VLAN; each server port carries only the VLANs its guests use |
 
 ## Monitoring
 
@@ -56,10 +56,7 @@ Findings from the latest read-only audit, prioritized:
 | High | DNS role on only one DC | Install DNS on the second DC; DCs point only at each other for DNS |
 | Medium | Hyper-V time synchronization enabled on DC VMs | Disable for DCs; PDC Emulator syncs to external NTP |
 | Medium | AD Recycle Bin not enabled | Enable the Recycle Bin |
-| Low | One container still has to be started by hand after a node reboot | Enable start-at-boot |
 | Medium | Some services on dynamic DHCP addresses | Add DHCP reservations |
 | Low | One workstation in the default Computers container (misses OU GPOs) | Move it to its department OU; redirect the default container |
 | Low | Evaluation licences on the Windows Server VMs | Track expiry; convert or rebuild before it lapses |
-| Medium | Non-VLAN-aware bridges on pve and pve3 flood every tagged VLAN from the switch trunk to their guests (VLAN 99 broadcasts seen inside a guest) | Limit the switch port profiles to the VLANs those nodes need, or make `vmbr0` VLAN-aware with explicit allowed VLANs |
 | Low | The DMZ firewall VM is not on the stopped-guest alert list | Add it to the n8n guests-down workflow |
-| Low | The security tooling VM is tagged for VLAN 3 but receives a Default-network address | Check VLAN carriage on that node's switch port; move the VM to its intended segment |
