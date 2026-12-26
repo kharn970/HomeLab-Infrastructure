@@ -79,7 +79,7 @@ flowchart TB
   end
 
   SW --> V1
-  GW --> V2
+  SW -->|Hyper-V host on switch port 4| V2
   SW -->|VLAN 99 tagged to pve4| PF
   PVE -.-|hosts VM 210| PF
   V1 ~~~ DMZ
