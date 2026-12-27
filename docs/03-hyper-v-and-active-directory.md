@@ -9,10 +9,10 @@ I use this environment to test client work before it goes live: batch scripts, I
 | Item | Value |
 |---|---|
 | Hardware | Core i7-10700K (8C/16T), 64 GB RAM, 1 TB SATA SSD, 2.5 GbE |
-| OS | Windows 10 Pro 22H2 with the Hyper-V role (past end of support; see the [roadmap](05-security-and-operations.md#audit-and-remediation-roadmap)) |
+| OS | Windows Server 2025 Standard (evaluation, Desktop Experience) with the Hyper-V role. It replaced Windows 10 Pro in December 2026: [how the move went](#moving-the-host-to-windows-server-2025) |
 | Network | External virtual switch bound to the 2.5 GbE NIC, shared with the host |
 | Placement | VLAN 2 (Windows Server), static address |
-| Other | Enhanced session mode on; VirtualBox and WSL also installed |
+| Other | Only runs Hyper-V |
 
 ### Virtual machines
 
@@ -23,10 +23,22 @@ All five are Generation 2 (UEFI, Secure Boot) on the External Switch.
 | DC01 | Main domain controller, Global Catalog, Entra Connect, file server | Windows Server 2025 | 2 / 8 GB dynamic (4 to 16) | 127 GB |
 | DC02 | Domain controller, DNS, all FSMO roles | Windows Server 2025 | 1 / 8 GB | 128 GB |
 | WS01 | Domain workstation (IT OU) | Windows 11 Business | 2 / 8 GB | 127 GB |
-| WS02 | Domain workstation | Windows 11 Pro | 2 / 8 GB | 127 GB |
-| WS-TEST | Disposable domain-join test client, reset with checkpoints | Windows 11 | 2 / 8 GB | 80 GB |
+| WS02 | Cloud-joined client (Microsoft Entra ID) for testing Intune deployments; kept out of the domain on purpose | Windows 11 Pro | 2 / 8 GB | 127 GB |
+| WS-TEST | Disposable client joined to the on-premises domain, reset with checkpoints | Windows 11 | 2 / 8 GB | 80 GB |
 
-Windows 11 VMs have a virtual TPM. Checkpoints are **disabled** on the main DC; named checkpoints ("freshly joined", "pre domain removal") give repeatable starting points for client testing.
+The clients cover different join types on purpose, so I can test the same change against each: WS02 is joined only to Entra ID, WS-TEST to the on-premises domain.
+
+Windows 11 VMs have a virtual TPM. Checkpoints are **disabled** on both DCs, and automatic checkpoints are off everywhere; named checkpoints ("freshly joined", "pre domain removal") give repeatable starting points for client testing.
+
+### Moving the host to Windows Server 2025
+
+The host ran Windows 10, which was past end of support. Windows Server can't be installed over Windows 10 and keep everything, so I did a clean install and restored the VMs: export each one, encrypt it, copy it to network storage, reinstall, import. The virtual TPM certificates went with them, because the Windows 11 VMs don't start on another host without them.
+
+| Problem | Cause | Fix |
+|---|---|---|
+| One VM's copy was damaged | Not found. The memory test, a compression benchmark and the event log were all clean | The test after copying caught it before anything was erased. I redid the copies in two stages: create and test on the host, then send and compare SHA-256 hashes |
+| DC01 didn't start after the import | Its virtual DVD drive still pointed at an ISO that was gone | Emptied the drive |
+| SYSVOL replication was stuck on both DCs (DFSR event 4614) | Both were imported at the same time, so each one waited for the other to send it a copy | Checked AD replication and backed up SYSVOL first, then ran Microsoft's authoritative DFSR sync with the PDC Emulator as the source. Both DCs ended in state 4 with all policies present |
 
 ## Active Directory design
 

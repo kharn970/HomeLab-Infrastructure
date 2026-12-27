@@ -37,4 +37,4 @@ See [Operations and maintenance: backup verification and recovery](06-maintenanc
 
 - The datastore sits on one disk in one node. **Planned:** an off-node copy through a PBS sync job or an external target.
 - Hyper-V VMs are not yet in a scheduled backup. **Planned:** Windows Server Backup on the DCs (system state) and periodic VM export.
-- I haven't tested a restore yet. **Planned:** a monthly test that restores a container to a spare ID with no network, checks that it boots, and deletes it.
+- In December 2026 I restored all five Hyper-V VMs from encrypted copies when I [moved the host to a new OS](03-hyper-v-and-active-directory.md#moving-the-host-to-windows-server-2025). I haven't tested a restore from the nightly Proxmox backups yet. **Planned:** a monthly test that restores a container to a spare ID with no network, checks that it boots, and deletes it.
