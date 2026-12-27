@@ -50,13 +50,9 @@ Findings from the latest read-only audit, prioritized:
 
 | Priority | Finding | Remediation |
 |---|---|---|
-| High | Hyper-V host runs Windows 10 22H2, past end of support (October 2025), and hosts both domain controllers | Move the host to a supported OS (Windows 11 Pro or Windows Server with Hyper-V), or cover it with Extended Security Updates until then |
 | High | Backups stored on a single disk in one node | Add off-node replication of the PBS datastore |
-| High | FSMO-holding DC VM running on an old checkpoint | Merge the checkpoint; disable checkpoints on all DC VMs |
-| High | DNS role on only one DC | Install DNS on the second DC; DCs point only at each other for DNS |
+| High | DNS role on only one DC | Install DNS on the second DC; each DC uses the other one first and itself second |
 | Medium | Hyper-V time synchronization enabled on DC VMs | Disable for DCs; PDC Emulator syncs to external NTP |
 | Medium | AD Recycle Bin not enabled | Enable the Recycle Bin |
 | Medium | Some services on dynamic DHCP addresses | Add DHCP reservations |
-| Low | One workstation in the default Computers container (misses OU GPOs) | Move it to its department OU; redirect the default container |
-| Low | Evaluation licences on the Windows Server VMs | Track expiry; convert or rebuild before it lapses |
 | Low | The DMZ firewall VM is not on the stopped-guest alert list | Add it to the n8n guests-down workflow |
