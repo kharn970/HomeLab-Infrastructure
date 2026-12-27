@@ -2,6 +2,16 @@
 
 Notable infrastructure changes to the lab, newest first.
 
+## 2026-12-27
+
+- Hyper-V host moved from Windows 10 Pro to a new install of Windows Server 2025 Standard. All five virtual machines were exported, encrypted, copied to network storage and restored with their checkpoints and virtual TPMs.
+- One of the first copies was damaged, and the test after copying caught it before anything was erased. The copies were redone in two stages, each checked against the original by hash.
+- Both domain controllers were restored at the same time, which leaves SYSVOL replication waiting for a master copy. Fixed with Microsoft's authoritative DFSR sync, using the PDC Emulator as the source.
+
+## 2026-12-26
+
+- Switch ports limited to the VLANs each server needs, closing a VLAN leak between networks. Verified with packet captures on each server before and after.
+
 ## 2026-12-25
 
 - All three Proxmox hosts upgraded and rebooted onto the current kernel, one at a time: 660 packages, 223 of them security fixes. Each upgrade was approved in the new n8n form, and cluster quorum was checked before each reboot. All 12 guests in the backup plan were backed up the same night with no failures.
@@ -18,6 +28,7 @@ Notable infrastructure changes to the lab, newest first.
 - Corrected the time zone on one Proxmox node, whose nightly backups had been running four hours late. The backup scheduler then repeated its job every two minutes for about 25 minutes, until it was restarted. All of those backups succeeded, and the fix is in the install guide.
 - The daily backup report no longer flags two test VMs that are deliberately not backed up.
 - Retired an unused container and removed it from the inventory, monitoring and update lists.
+- The domain controller holding all FSMO roles no longer runs on a checkpoint. Checkpoints are disabled on both domain controllers.
 
 ## 2026-12-24
 
