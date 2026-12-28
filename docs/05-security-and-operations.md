@@ -59,5 +59,4 @@ Findings from the latest read-only audit, prioritized:
 | Medium | Hyper-V time synchronization enabled on DC VMs | Disable for DCs; PDC Emulator syncs to external NTP |
 | Medium | AD Recycle Bin not enabled | Enable the Recycle Bin |
 | Medium | Some services on dynamic DHCP addresses | Add DHCP reservations |
-| Medium | The fixes from the [December power outage](08-incident-reports.md#a-power-outage-took-down-a-node-and-nothing-alerted) haven't been tested in a real power cut | Cut pve4's power for five minutes; the alert must arrive and the node must start by itself |
 | Low | The DMZ firewall VM is not on the stopped-guest alert list | Add it to the n8n guests-down workflow |
