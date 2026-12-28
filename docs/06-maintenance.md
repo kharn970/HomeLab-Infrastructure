@@ -12,7 +12,7 @@ New systems start from the same baseline:
 |---|---|
 | Placement by role | Infrastructure on **pve**, applications on **pve3**, Windows, lab and backup workloads on **pve4** |
 | Isolation | Unprivileged LXC containers by default; VMs only where a full kernel or Windows is required |
-| Networking | VLAN-aware `vmbr0` bridge with the guest tagged into its segment (in place on pve4; pve and pve3 are on the [roadmap](05-security-and-operations.md#audit-and-remediation-roadmap)); infrastructure services on static IPs with matching DHCP reservations |
+| Networking | Each switch port carries only the VLANs that node's guests use, and a guest that needs a VLAN is tagged into it ([how each node does it](01-network.md#vlans)); infrastructure services on static IPs with matching DHCP reservations |
 | Protection | Covered by the nightly backup job automatically; only the backup server itself and disposable test VMs are excluded |
 | Identity | Users and computers placed in department OUs; access granted through role groups (AGDLP) |
 | Documentation | Inventory, network plan and changelog updated after each change |
@@ -28,7 +28,7 @@ New systems start from the same baseline:
 ## Backup verification and recovery
 
 - An n8n workflow checks the nightly job's log every morning and reports any guest that failed or was skipped, so I find out the same day.
-- Restores haven't been tested yet. The planned test is in [Backup and recovery](04-backup-and-recovery.md#known-gaps-and-plan).
+- All five Hyper-V VMs were restored from copies in December 2026, when I [rebuilt the host](03-hyper-v-and-active-directory.md#moving-the-host-to-windows-server-2025). A restore from the nightly Proxmox backups hasn't been tested yet; the plan is in [Backup and recovery](04-backup-and-recovery.md#known-gaps-and-plan).
 
 ## Monitoring-driven maintenance
 
