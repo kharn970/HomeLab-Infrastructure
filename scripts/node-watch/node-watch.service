@@ -1,0 +1,30 @@
+[Unit]
+Description=Alert on Discord when pve4 or n8n stops answering
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/node-watch
+TimeoutStartSec=50
+
+# Runs as a throwaway user that exists only while it runs, not as root
+DynamicUser=yes
+# A private folder that is kept between runs: /var/lib/node-watch
+StateDirectory=node-watch
+# systemd reads the root-only file and hands a copy to this service alone
+LoadCredential=webhook:/etc/node-watch/webhook
+
+# It only needs to read its settings and make web requests
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=yes
+LockPersonality=yes

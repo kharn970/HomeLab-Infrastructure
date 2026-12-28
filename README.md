@@ -44,7 +44,7 @@ The documentation covers the design and the reasons behind it, the access model,
 | **Remote access** | Tailscale mesh VPN with a subnet router; no inbound ports to any internal network |
 | **Threat research** | T-Pot honeypot on dedicated hardware behind a pfSense DMZ firewall (PCIe NIC passthrough), Suricata IDS, default-deny rate-limited egress |
 | **Backup** | Proxmox Backup Server with nightly deduplicated jobs and server-side pruning |
-| **Monitoring** | n8n workflows that check backups, stopped guests, disk space, DNS and the backup server, and post to Discord |
+| **Monitoring** | n8n workflows that check backups, stopped guests, disk space, DNS and the backup server, and post to Discord; a separate check on another node watches n8n itself |
 | **Tooling** | Read-only PowerShell and Bash inventory scripts, Proxmox REST API, PowerShell Direct |
 
 ## Architecture
@@ -112,8 +112,9 @@ flowchart TB
 | [`Collect-HyperVInventory.ps1`](scripts/Collect-HyperVInventory.ps1) | Hyper-V host (admin) | Hardware, switches, VMs, VHDX chains, checkpoints, Secure Boot/TPM, integration services |
 | [`Collect-DomainInventory.ps1`](scripts/Collect-DomainInventory.ps1) | Hyper-V host (admin) | Uses **PowerShell Direct** to query the DC: domain, forest, FSMO, replication, OUs, groups, GPO links, password policy, DNS, DHCP |
 | [`honeypot-alerting/`](scripts/honeypot-alerting/) | Honeypot sensor (systemd timers) | Daily Discord digest of attacker activity and 5-minute alerts for signs the sensor itself is compromised |
+| [`node-watch/`](scripts/node-watch/) | A second Proxmox node (systemd timer) | Checks the node that runs the monitoring every minute, and alerts on Discord if it goes down |
 
-The three inventory scripts only read; they change nothing. The honeypot scripts read T-Pot's data and post to Discord.
+The three inventory scripts only read; they change nothing. The honeypot scripts read T-Pot's data and post to Discord. `node-watch` only checks whether pages answer.
 
 ## Skills demonstrated
 

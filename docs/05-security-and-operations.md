@@ -40,6 +40,10 @@ Six n8n workflows check the lab through read-only API accounts and report to a p
 
 State (what was already reported) is kept in workflow static data so alerts fire on changes, not every run. The first runs caught a VM whose backups had silently failed for 29 days and a node running its backup window in the wrong time zone.
 
+### Watching the monitor
+
+n8n runs on pve4, so it can't report that pve4 is down. [`node-watch`](../scripts/node-watch/), a small script on another node, checks pve4 and n8n every minute and posts to Discord by itself.
+
 ## Change management
 
 Each managed system has a documentation page with a dated change log. Before a risky change, the guest is snapshotted (Proxmox) or checkpointed (Hyper-V). After the change, the documentation and the remediation tracker are updated.
@@ -51,10 +55,9 @@ Findings from the latest read-only audit, prioritized:
 | Priority | Finding | Remediation |
 |---|---|---|
 | High | Backups stored on a single disk in one node | Add off-node replication of the PBS datastore |
-| High | Alerts run on the same node as the services they watch, so a node failure can be silent ([incident](08-incident-reports.md#a-power-outage-took-down-a-node-and-nothing-alerted)) | Run a check on another node that alerts when it stops answering |
 | High | DNS role on only one DC | Install DNS on the second DC; each DC uses the other one first and itself second |
-| Medium | pve4 didn't power back on after a power outage | Set it to power on after a power loss, then test it |
 | Medium | Hyper-V time synchronization enabled on DC VMs | Disable for DCs; PDC Emulator syncs to external NTP |
 | Medium | AD Recycle Bin not enabled | Enable the Recycle Bin |
 | Medium | Some services on dynamic DHCP addresses | Add DHCP reservations |
+| Medium | The fixes from the [December power outage](08-incident-reports.md#a-power-outage-took-down-a-node-and-nothing-alerted) haven't been tested in a real power cut | Cut pve4's power for five minutes; the alert must arrive and the node must start by itself |
 | Low | The DMZ firewall VM is not on the stopped-guest alert list | Add it to the n8n guests-down workflow |

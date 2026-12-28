@@ -1,0 +1,3 @@
+# name|address     One per line. The name can use letters, numbers, - and _
+pve4|https://192.0.2.10:8006/
+n8n|https://192.0.2.20:5678/healthz/readiness

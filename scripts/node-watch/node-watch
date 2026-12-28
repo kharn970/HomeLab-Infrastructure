@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# node-watch: checks a few web addresses and posts to Discord when one stops answering, and again when it's back.
+#
+# Runs on pve, once a minute, from node-watch.timer. It exists because n8n sends the lab's other alerts and runs on
+# pve4, so n8n can't report that pve4 is down. It only reads: it opens a page and looks at the answer.
+#
+# Rules it follows:
+#   - It alerts after 3 failed checks in a row, so one lost packet or a quick restart doesn't wake anyone.
+#   - It alerts once per problem and once on recovery, not every minute.
+#   - It only remembers an alert as sent if Discord accepted it. If the internet is down, it tries again next minute.
+set -uo pipefail                 # -u: an unset variable is an error. pipefail: a failed step isn't hidden by the next one
+
+TARGETS=${TARGETS:-/etc/node-watch/targets}
+FAILS_NEEDED=${FAILS_NEEDED:-3}
+STATE_DIR=${STATE_DIRECTORY:?run this through node-watch.service}      # systemd sets both of these
+WEBHOOK_FILE=${CREDENTIALS_DIRECTORY:?run this through node-watch.service}/webhook
+
+now=$(date +%s)
+
+duration() {                     # 5400 -> "1 h 30 min"
+    local m=$(( $1 / 60 ))
+    if (( m >= 60 )); then echo "$(( m / 60 )) h $(( m % 60 )) min"; else echo "$m min"; fi
+}
+
+answers() {                      # true if the address gives a normal answer within 5 seconds
+    # --fail: an error page (HTTP 400 and up) counts as a failure.
+    # --insecure: these addresses use the lab's own certificates. Nothing secret is sent, only "are you there?".
+    curl --silent --fail --insecure --max-time 5 --output /dev/null "$1"
+}
+
+post() {                         # sends one message to Discord
+    # The webhook address is a secret, so curl reads it from a pipe. On the command line, "ps" would show it.
+    curl --silent --show-error --fail --max-time 10 --output /dev/null \
+         --header 'Content-Type: application/json' \
+         --data "{\"username\":\"node-watch\",\"content\":\"$1\"}" \
+         --config <(printf 'url = "%s"\n' "$(<"$WEBHOOK_FILE")")
+}
+
+save() {                         # save <name> <failed checks> <down since> <alert sent: 0 or 1>
+    printf '%s %s %s\n' "$2" "$3" "$4" > "$STATE_DIR/$1.new" && mv "$STATE_DIR/$1.new" "$STATE_DIR/$1"
+}                                # written to a new file, then renamed, so a crash can't leave half a file
+
+[[ -r $TARGETS ]] || { echo "Can't read $TARGETS" >&2; exit 1; }
+
+message=''                       # everything new goes in one message
+changed=()                       # what to save if Discord accepts it
+checked=0
+while IFS='|' read -r name url || [[ -n $name ]]; do
+    [[ -z $name || $name == \#* ]] && continue
+    # The name ends up in a file name and in the message, so allow only harmless characters
+    if [[ ! $name =~ ^[A-Za-z0-9_-]+$ || $url != http* ]]; then echo "Skipping bad line: $name" >&2; continue; fi
+    checked=$(( checked + 1 ))
+
+    fails=0 since=0 sent=0
+    [[ -r $STATE_DIR/$name ]] && read -r fails since sent < "$STATE_DIR/$name"
+    # A damaged state file must not stop the check: start again from zero
+    [[ "$fails $since $sent" =~ ^[0-9]+\ [0-9]+\ [01]$ ]] || { fails=0 since=0 sent=0; }
+
+    if answers "$url"; then
+        if (( sent )); then
+            message+="🟢 **$name is answering again.** It was down for about $(duration $(( now - since ))).\\n"
+            changed+=("$name 0 0 0")
+        else
+            save "$name" 0 0 0
+        fi
+    else
+        (( fails == 0 )) && since=$now
+        fails=$(( fails + 1 ))
+        echo "$name failed check $fails"
+        save "$name" "$fails" "$since" "$sent"
+        if (( fails >= FAILS_NEEDED && ! sent )); then
+            message+="🔴 **$name has stopped answering.** First failed check: $(date -d "@$since" '+%a %H:%M').\\n"
+            changed+=("$name $fails $since 1")
+        fi
+    fi
+done < "$TARGETS"
+
+(( checked )) || { echo "No addresses to check in $TARGETS" >&2; exit 1; }
+
+if [[ -n $message ]]; then
+    if post "$message"; then
+        for line in "${changed[@]}"; do
+            read -r n f s a <<< "$line"
+            save "$n" "$f" "$s" "$a"
+        done
+        echo "Sent: ${changed[*]}"
+    else
+        echo "Discord didn't accept the message. Trying again next minute." >&2
+        exit 1                   # makes the service show as failed in systemctl
+    fi
+fi

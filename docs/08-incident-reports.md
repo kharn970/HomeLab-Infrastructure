@@ -8,7 +8,7 @@ Three problems from December 2026, written up the way I would for a team: what h
 |---|---|---|---|
 | 2026-12-27 | [SYSVOL stopped replicating after both domain controllers were restored](#sysvol-stopped-replicating-after-both-domain-controllers-were-restored) | Group Policy files couldn't replicate between the DCs | Fixed |
 | 2026-12-26 | [VLANs reached servers that didn't need them](#vlans-reached-servers-that-didnt-need-them) | Guests on two nodes could see traffic from other networks | Fixed |
-| 2026-12-21 | [A power outage took down a node, and nothing alerted](#a-power-outage-took-down-a-node-and-nothing-alerted) | About 29 hours without the honeypot firewall, automation, alerts and backups | Service restored; prevention still open |
+| 2026-12-21 | [A power outage took down a node, and nothing alerted](#a-power-outage-took-down-a-node-and-nothing-alerted) | About 29 hours without the honeypot firewall, automation, alerts and backups | Fixed; a full outage test is still to do |
 
 ---
 
@@ -108,18 +108,25 @@ After each change I checked that the services on that node still answered.
 ### Root cause
 
 - **Why it went down:** the power outage.
-- **Why it stayed down:** it didn't power on by itself when the power returned. I still have to check its firmware setting for that.
+- **Why it stayed down:** its BIOS setting for a power loss (*AC Recovery*) was set to Off, so it waited for someone to press the button.
 - **Why nobody knew:** the alerts run on the node that failed. I had already seen this on 24 November, when a network card fault took the same node offline and I only noticed because a dashboard wouldn't load. I wrote it down but hadn't fixed it.
+
+### Fix
+
+Both done on 27 December:
+
+- **Power:** I changed *AC Recovery* from Off to On. pve4 is a Dell, so Linux can read and change its BIOS settings under `/sys/class/firmware-attributes/`. It took effect after a restart, and I confirmed the new value afterwards. The node that now does the checking had the same setting, so I changed it there too.
+- **Alerts:** a small script on another node, [`node-watch`](../scripts/node-watch/), checks pve4 and the automation server every minute. It posts to Discord after three failed checks in a row, and again on recovery.
 
 ### What is still open
 
 | Action | What it prevents |
 |---|---|
-| Set the node to power on after a power loss, then test it by cutting the power | Hours of downtime waiting for me |
-| Run a check on another node that alerts when pve4 stops answering | A silent outage |
+| Cut pve4's power for five minutes, and confirm that the alert arrives and the node starts by itself | Finding out in the next outage that one of the fixes doesn't work |
+| Restart the checking node so its own power setting takes effect | Nothing left to send the alert after an outage that takes everything down |
 | Consider a battery backup | Going down in a short outage at all |
 
-The first two are on the [remediation roadmap](05-security-and-operations.md#audit-and-remediation-roadmap).
+The test is on the [remediation roadmap](05-security-and-operations.md#audit-and-remediation-roadmap).
 
 ### What I learned
 

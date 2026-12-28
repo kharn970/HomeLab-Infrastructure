@@ -1,0 +1,11 @@
+[Unit]
+Description=Run node-watch every minute
+
+[Timer]
+# Wait 2 minutes after a boot, so the network and the other machines have a chance to start
+OnBootSec=2min
+OnUnitActiveSec=1min
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target
