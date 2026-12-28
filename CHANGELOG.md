@@ -7,6 +7,9 @@ Notable infrastructure changes to the lab, newest first.
 - Hyper-V host moved from Windows 10 Pro to a new install of Windows Server 2025 Standard. All five virtual machines were exported, encrypted, copied to network storage and restored with their checkpoints and virtual TPMs.
 - One of the first copies was damaged, and the test after copying caught it before anything was erased. The copies were redone in two stages, each checked against the original by hash.
 - Both domain controllers were restored at the same time, which leaves SYSVOL replication waiting for a master copy. Fixed with Microsoft's authoritative DFSR sync, using the PDC Emulator as the source.
+- The Proxmox node that stayed off after the December 21 power outage is now set to power on by itself when power returns. The setting was changed from Linux and confirmed after a restart. A second node had the same setting and was changed too; it takes effect at its next restart.
+- Added a check on a second node that watches the node running the monitoring, and the automation server itself, every minute. It alerts on Discord after three failed checks and again on recovery. Tested by cutting the node's power: the alert arrived, and the node started by itself when the power came back.
+- Published incident reports for the power outage, the VLAN leak and the SYSVOL recovery.
 
 ## 2026-12-26
 
