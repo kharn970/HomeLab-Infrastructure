@@ -115,7 +115,7 @@ After each change I checked that the services on that node still answered.
 
 Both done on 27 December:
 
-- **Power:** I changed *AC Recovery* from Off to On. pve4 is a Dell, so Linux can read and change its BIOS settings under `/sys/class/firmware-attributes/`. It took effect after a restart, and I confirmed the new value afterwards. The node that now does the checking had the same setting, so I changed it there too.
+- **Power:** I changed *AC Recovery* from Off to On. pve4 is a Dell, so Linux can read and change its BIOS settings under `/sys/class/firmware-attributes/`. It took effect after a restart, and I confirmed the new value afterwards. The node that now does the checking also had it set to Off, so I changed it there too. All three Proxmox nodes are now set to start by themselves.
 - **Alerts:** a small script on another node, [`node-watch`](../scripts/node-watch/), checks pve4 and the automation server every minute. It posts to Discord after three failed checks in a row, and again on recovery.
 
 **Tested the same day:** I cut pve4's power. The alert arrived, and the node started by itself when the power came back.
@@ -124,7 +124,6 @@ Both done on 27 December:
 
 | Action | What it prevents |
 |---|---|
-| Restart the checking node so its own power setting takes effect | Nothing left to send the alert after an outage that takes everything down |
 | Consider a battery backup | Going down in a short outage at all |
 
 ### What I learned
