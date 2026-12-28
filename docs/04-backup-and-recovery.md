@@ -31,7 +31,12 @@ flowchart LR
 
 ## Recovery approach
 
-See [Operations and maintenance: backup verification and recovery](06-maintenance.md#backup-verification-and-recovery).
+What I have recovered so far, with the problems and fixes:
+
+- **A whole Hyper-V host:** [five VMs restored onto a new install](03-hyper-v-and-active-directory.md#moving-the-host-to-windows-server-2025).
+- **Active Directory's SYSVOL:** [rebuilt on both domain controllers](08-incident-reports.md#sysvol-stopped-replicating-after-both-domain-controllers-were-restored) after that restore.
+
+The nightly jobs are checked every morning ([how](06-maintenance.md#backup-verification-and-recovery)). Restoring from them is the next test.
 
 ## Known gaps and plan
 

@@ -51,7 +51,9 @@ Findings from the latest read-only audit, prioritized:
 | Priority | Finding | Remediation |
 |---|---|---|
 | High | Backups stored on a single disk in one node | Add off-node replication of the PBS datastore |
+| High | Alerts run on the same node as the services they watch, so a node failure can be silent ([incident](08-incident-reports.md#a-power-outage-took-down-a-node-and-nothing-alerted)) | Run a check on another node that alerts when it stops answering |
 | High | DNS role on only one DC | Install DNS on the second DC; each DC uses the other one first and itself second |
+| Medium | pve4 didn't power back on after a power outage | Set it to power on after a power loss, then test it |
 | Medium | Hyper-V time synchronization enabled on DC VMs | Disable for DCs; PDC Emulator syncs to external NTP |
 | Medium | AD Recycle Bin not enabled | Enable the Recycle Bin |
 | Medium | Some services on dynamic DHCP addresses | Add DHCP reservations |
